@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <!-- 3.3.5 clients (Conquest of AzerothCore) -->
+  <Include file="..\compat\wotlk.lua"/>
+</Ui>
