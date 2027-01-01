@@ -724,7 +724,8 @@ function pfUI.uf:UpdateConfig()
   f.alpha_outrange = tonumber(f.config.alpha_outrange)
   f.alpha_offline = tonumber(f.config.alpha_offline)
 
-  f:SetFrameStrata("MEDIUM")
+  -- (3.3.5: one layer below the windows, like the game's own; the group frames lay over the inspect window)
+  f:SetFrameStrata(COA and "LOW" or "MEDIUM")
 
   f.glow:SetFrameStrata("BACKGROUND")
   f.glow:SetFrameLevel(0)
@@ -1536,7 +1537,7 @@ function pfUI.uf:RightClickAction(unit)
     local name = this.lastUnit
     local unitstr = this.label .. this.id
     FriendsDropDown.displayMode = "MENU"
-    FriendsDropDown.initialize = function() UnitPopup_ShowMenu(_G[UIDROPDOWNMENU_OPEN_MENU], "PARTY", unitstr, name, id) end
+    FriendsDropDown.initialize = function() UnitPopup_ShowMenu(type(UIDROPDOWNMENU_OPEN_MENU) == "table" and UIDROPDOWNMENU_OPEN_MENU or _G[UIDROPDOWNMENU_OPEN_MENU], "PARTY", unitstr, name, id) end
     ToggleDropDownMenu(1, nil, FriendsDropDown, "cursor")
   end
 end

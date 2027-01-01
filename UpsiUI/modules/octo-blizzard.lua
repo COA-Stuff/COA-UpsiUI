@@ -394,23 +394,43 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", f
       for _, f in ipairs(PfBars()) do Back(f) end
       local bags = pfUI.panel and pfUI.panel.bagbar
       if bags and bags.Fill then Back(bags) bags.Fill() end
-      local mb = pfUI.panel and pfUI.panel.microbutton
-      if mb then
-        Back(mb)
-        -- (the flat micro menu has icons of its own: the game's buttons go away with the game's bar)
-        for i = 1, mb.flat and 0 or table.getn(MICRO_BUTTONS or {}) do
-          local button = _G[MICRO_BUTTONS[i]]
-          if button then
-            button:SetParent(mb) Reshow(button)
-            if button.frame then button.frame:Show() end
-            button:Show()
-          end
-        end
-        if mb.Place then mb.Place() end
-      end
+      if pfUI.panel and pfUI.panel.microbutton then Back(pfUI.panel.microbutton) end
+      BZ.Micro()
       if pfUI.bars and pfUI.bars.UpdateConfig then pcall(pfUI.bars.UpdateConfig, pfUI.bars) end
+      if BZ.HoldBars then BZ.HoldBars() end
     end,
   }
+  -- the game's menu buttons into our panel
+  function BZ.Micro()
+    local mb = pfUI.panel and pfUI.panel.microbutton
+    if not mb then return end
+    -- (the flat micro menu has icons of its own: the game's buttons go away with the game's bar)
+    for i = 1, mb.flat and 0 or table.getn(MICRO_BUTTONS or {}) do
+      local button = _G[MICRO_BUTTONS[i]]
+      if button then
+        button:SetParent(mb) Reshow(button)
+        if button.frame then button.frame:Show() end
+        button:Show()
+      end
+    end
+    if mb.Place then mb.Place() end
+  end
+  -- (3.3.5, 1 Jan 2027: the game's bar with its dragons lay over ours in a dungeon) After a loading screen or a vehicle
+  -- MainMenuBar_ToPlayerArt shows the game's bar again and takes the menu buttons back. While the bars are ours it
+  -- stands in a hidden frame, where no Show() brings it back; in a fight this waits for the end of it.
+  if COA and type(_G.MainMenuBar_ToPlayerArt) == "function" then
+    local wait = CreateFrame("Frame")
+    function BZ.HoldBars()
+      if not BZ.ready or not pfUI.bars or BZ.IsBlizz("actionbars") then return end
+      if InCombatLockdown() then wait:RegisterEvent("PLAYER_REGEN_ENABLED") return end
+      wait:UnregisterEvent("PLAYER_REGEN_ENABLED")
+      if MainMenuBar:GetParent() ~= hider then MainMenuBar:SetParent(hider) end
+      MainMenuBar:Hide()
+      BZ.Micro()
+    end
+    wait:SetScript("OnEvent", function() BZ.HoldBars() end)
+    hooksecurefunc("MainMenuBar_ToPlayerArt", function() BZ.HoldBars() end)
+  end
 
   -- the minimap: back in Blizzard's cluster with its border, zoom, clock
   -- and buttons; the addon buttons go back round it
@@ -1414,6 +1434,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", f
       for id in pairs(S) do
         if BZ.IsBlizz(id) and BZ.state[id] ~= "blizz" then BZ.Set(id, "blizz") end
       end
+      if BZ.HoldBars then BZ.HoldBars() end
     end)
   end)
 end)

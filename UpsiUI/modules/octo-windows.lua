@@ -266,7 +266,19 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-windows", "vanilla:tbc"
     r.octoMoved = true
   end
 
+  -- (3.3.5, 1 Jan 2027: "prevented the call of SpellButton1:ClearAllPoints()" after a /reload in a fight) the spell buttons may
+  -- not be moved in a fight: the last wish is done at its end
+  local later = CreateFrame("Frame")
+  later:SetScript("OnEvent", function()
+    this:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    OW.SpellLayout(this.on)
+  end)
   function OW.SpellLayout(on)
+    if COA and InCombatLockdown() then
+      later.on = on
+      later:RegisterEvent("PLAYER_REGEN_ENABLED")
+      return
+    end
     local f, bd = _G.SpellBookFrame, _G.SpellBookFrame and _G.SpellBookFrame.backdrop
     local art = bd and bd.octowin
     if not art then return end

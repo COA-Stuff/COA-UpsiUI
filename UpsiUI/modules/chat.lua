@@ -44,7 +44,7 @@ pfUI:RegisterModule("chat", "vanilla:tbc", function ()
 
   hooksecurefunc("UnitPopup_OnClick", function(self)
     if this.value == "IGNORE_PLAYER" then
-      AddIgnore(_G[UIDROPDOWNMENU_INIT_MENU].name)
+      AddIgnore((type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]).name)
     end
   end)
   end

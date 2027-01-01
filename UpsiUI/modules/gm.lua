@@ -87,7 +87,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("gm", "vanilla", function ()
   -- table.insert(UnitPopupMenus["PET"], "GM_HEADER")
 
   hooksecurefunc("UnitPopup_OnClick", function()
-   local dropdownFrame = _G[UIDROPDOWNMENU_INIT_MENU]
+   local dropdownFrame = type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]
    local button = this.value
    local unit = dropdownFrame.unit
    local name = dropdownFrame.name

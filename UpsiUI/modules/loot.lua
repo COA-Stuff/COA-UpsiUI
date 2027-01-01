@@ -598,7 +598,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("loot", "vanilla:tbc", functi
     pfUI.loot:RemoveMasterlootMenus() -- remove then add to ensure no duplicate menus
     pfUI.loot:AddMasterLootMenus()
     hooksecurefunc("UnitPopup_OnClick",function()
-      local dropdownFrame = _G[UIDROPDOWNMENU_INIT_MENU]
+      local dropdownFrame = type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]
       if not dropdownFrame then return end
       local button = this.value
       local unit = dropdownFrame.unit
@@ -611,9 +611,12 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("loot", "vanilla:tbc", functi
       end
     end)
     hooksecurefunc("UnitPopup_HideButtons",function()
-      local dropdownFrame = _G[UIDROPDOWNMENU_INIT_MENU]
+      local dropdownFrame = type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]
+      if not dropdownFrame or not UnitPopupMenus[dropdownFrame.which] then return end
       local unit = dropdownFrame.unit
       local name = dropdownFrame.name
+      -- (3.3.5 keeps one list for each level of the menu)
+      local UnitPopupShown = type(UnitPopupShown[1]) == "table" and UnitPopupShown[UIDROPDOWNMENU_MENU_LEVEL or 1] or UnitPopupShown
       for index,value in pairs(UnitPopupMenus[dropdownFrame.which]) do
         if pfUI.loot.unitbuttons[value] then
           local method, lootmasterID = GetLootMethod()

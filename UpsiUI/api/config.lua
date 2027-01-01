@@ -1254,7 +1254,7 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("unitframes", nil,           "focuscolor",       "1,1,.75,1")
 
   pfUI:UpdateConfig("unitframes", nil,           "animation_speed",  "5")
-  pfUI:UpdateConfig("unitframes", nil,           "portraitalpha",    "0.1")
+  pfUI:UpdateConfig("unitframes", nil,           "portraitalpha",    "0.7")
   pfUI:UpdateConfig("unitframes", nil,           "always2dportrait", "0")
   pfUI:UpdateConfig("unitframes", nil,           "portraittexture",  "1")
   pfUI:UpdateConfig("unitframes", nil,           "layout",           "default")

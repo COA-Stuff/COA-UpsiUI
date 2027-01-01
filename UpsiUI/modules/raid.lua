@@ -179,7 +179,8 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("raid", "vanilla:tbc", functi
   end
 
   hooksecurefunc("UnitPopup_OnClick", function()
-    local dropdownFrame = _G[UIDROPDOWNMENU_INIT_MENU]
+    local dropdownFrame = type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]
+    if not dropdownFrame then return end
     local button = this.value
     local unit = dropdownFrame.unit
     local name = dropdownFrame.name

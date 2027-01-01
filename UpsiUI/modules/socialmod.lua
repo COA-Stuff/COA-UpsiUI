@@ -68,7 +68,42 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("socialmod", "vanilla:tbc", f
     end)
   end
 
-  do -- add colors to friend list
+  if _G.DynamicScrollFrame_CreateButtons then -- add colors to friend list (3.3.5: one scrolling list, its buttons are filled by number)
+    local function ColorFriends()
+      local list = _G.FriendsFrameFriendsScrollFrame
+      if not list or not list.buttons or not list:IsVisible() then return end
+      local playerzone = GetRealZoneText()
+
+      for _, button in ipairs(list.buttons) do
+        if button:IsShown() and button.id and button.buttonType == _G.FRIENDS_BUTTON_TYPE_WOW then
+          local name, level, class, zone, connected = GetFriendInfo(button.id)
+
+          if name and name ~= _G.UNKNOWN then
+            local known = playerdb[name]
+
+            if connected then
+              local token = class and L["class"][class]
+              local color = token and RAID_CLASS_COLORS[token]
+
+              if color then
+                local cname = rgbhex(color) .. name .. "|r"
+                button.name:SetText(cname .. ", " .. format(TEXT(FRIENDS_LEVEL_TEMPLATE), level, class))
+                if known then known.cname = cname end
+              end
+
+              if known then known.lastseen = date("%a %d-%b-%Y") end
+              if zone and zone == playerzone then button.info:SetText("|cffffffff" .. zone .. "|r") end
+            elseif known and known.lastseen then
+              button.info:SetText(known.lastseen)
+            end
+          end
+        end
+      end
+    end
+
+    hooksecurefunc("FriendsList_Update", ColorFriends)
+    if _G.DynamicScrollFrame_OnVerticalScroll then hooksecurefunc("DynamicScrollFrame_OnVerticalScroll", ColorFriends) end
+  else -- add colors to friend list
     hooksecurefunc("FriendsList_Update", function()
       if GetNumFriends() == 0 then return end
 
@@ -249,7 +284,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("socialmod", "vanilla:tbc", f
 
     hooksecurefunc("UnitPopup_OnClick", function()
       if not this or this.value ~= TOKEN then return end
-      local dropdown = _G[UIDROPDOWNMENU_INIT_MENU]
+      local dropdown = type(UIDROPDOWNMENU_INIT_MENU) == "table" and UIDROPDOWNMENU_INIT_MENU or _G[UIDROPDOWNMENU_INIT_MENU]
       local name = dropdown and dropdown.name
       if not name or name == "" then return end
       pfUI.socialmod.noteFor = name
