@@ -754,6 +754,14 @@ function pfUI.api.LoadMovable(frame, init)
       for i=1,frame:GetNumPoints() do
         frame.posdata.pos[i] = { frame:GetPoint(i) }
       end
+    elseif COA and frame.GetNumPoints then
+      -- (1 Jan 2027: error text, zone name and raid warnings sat left of the middle) 3.3.5 never frees a frame, so its
+      -- real anchors can be read. SafePoint's distance from the bottom left corner was taken before the game's UI scale
+      -- was set, and at a scale of .85 everything ended up at 85% of its place.
+      for i=1,frame:GetNumPoints() do
+        local a, r, rp, x, y = frame:GetPoint(i)
+        if a then table.insert(frame.posdata.pos, { a, r or UIParent, rp or a, x or 0, y or 0 }) end
+      end
     else
       -- (another addon's or the game's frame: its anchor may point at a freed frame, see SafePoint)
       local a, r, rp, x, y = pfUI.api.SafePoint(frame, UIParent)

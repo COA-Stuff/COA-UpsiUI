@@ -125,7 +125,7 @@ end
       end
     end
 
-    if self.always then return end
+    if self.always or self.empty then return end
     -- (faded out: looked at ten times a second, not on every frame)
     if ( self.tick or 1) > GetTime() then return else self.tick = GetTime() + .01 end
     if self:GetAlpha() == 0 or MouseIsOver(self) then self.tick = GetTime() + .1 return end
@@ -154,11 +154,18 @@ end
       self:Show()
     end
 
+    local function Filled(on)
+      self.empty = not on or nil
+      self:EnableMouse(on or self.always or false)
+      if not on and not self.always then self:SetAlpha(0) end
+    end
+
     -- skip on events of no interest
     if mode == "XP" and ( event == "CHAT_MSG_COMBAT_FACTION_CHANGE" or event == "UPDATE_FACTION" ) then return end
     if mode == "REP" and ( event == "PLAYER_XP_UPDATE" or event == "UPDATE_EXHAUSTION" ) then return end
 
     if mode == "XP" then
+      Filled(true)
       self.enabled = true
       self:SetAlpha(1)
       self.bar:SetMinMaxValues(0, UnitXPMax("player"))
@@ -182,6 +189,7 @@ end
       return
     elseif mode == "PETXP" then
       self.restedbar:Hide()
+      Filled(true)
       self.enabled = true
       self:SetAlpha(1)
 
@@ -201,6 +209,7 @@ end
       for i=1, 99 do
         local name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, isWatched = GetFactionInfo(i)
         if ( isWatched and not self.faction ) or ( self.faction and name == self.faction) then
+          Filled(true)
           self.enabled = true
           self:SetAlpha(1)
 
@@ -231,6 +240,9 @@ end
     self.bar:SetStatusBarColor(.5,.5,.5,1)
     self.bar:SetMinMaxValues(0, 1)
     self.bar:SetValue(0)
+    -- (1 Jan 2027: a long black bar next to the right panel) no reputation watched: an empty bar says nothing,
+    -- and the mouse on its place brought it back. Out of sight until there is something to show.
+    Filled(false)
   end
 
   local function CreateBar(t)
