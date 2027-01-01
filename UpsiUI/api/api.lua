@@ -746,7 +746,54 @@ end
 -- Loads the positions of a Frame.
 -- 'frame'      [frame]        the frame that should be positioned.
 -- 'init'       [bool]         treats the current position as initial data
+-- (1 Jan 2027: "prevented the call of pfPetTarget:ClearAllPoints()") after a reload in a fight the unit frames and bars, which
+-- the game protects, can't be moved: they get their place as soon as the fight is over
+local later
+local function AfterFight(frame, init)
+  if not COA or not InCombatLockdown or not InCombatLockdown() or not frame.IsProtected or not frame:IsProtected() then return end
+  if not later then
+    later = CreateFrame("Frame")
+    later.list = {}
+    later:SetScript("OnEvent", function()
+      later:UnregisterEvent("PLAYER_REGEN_ENABLED")
+      local list = later.list
+      later.list = {}
+      for f, first in pairs(list) do pfUI.api.LoadMovable(f, first) end
+    end)
+  end
+  later.list[frame] = later.list[frame] or init or false
+  later:RegisterEvent("PLAYER_REGEN_ENABLED")
+  return true
+end
+
+-- (1 Jan 2027: 19% of the interface's time in a raid fight) the game's own player, target and party frames are hidden, but
+-- their bars went on hearing every change of everybody's health. Quiet while ours are up, as they were when the game's return.
+local BAREVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_HEAL_PREDICTION", "UNIT_MANA", "UNIT_RAGE", "UNIT_FOCUS", "UNIT_ENERGY",
+  "UNIT_HAPPINESS", "UNIT_RUNIC_POWER", "UNIT_MAXMANA", "UNIT_MAXRAGE", "UNIT_MAXFOCUS", "UNIT_MAXENERGY", "UNIT_MAXHAPPINESS",
+  "UNIT_MAXRUNIC_POWER", "UNIT_DISPLAYPOWER" }
+function pfUI.api.QuietBars(frame, loud)
+  if not COA or not frame or not frame.GetChildren then return end
+  for _, f in ipairs({ frame:GetChildren() }) do
+    if f.GetObjectType and f:GetObjectType() == "StatusBar" then
+      if loud then
+        for e in pairs(f.octoQuiet or {}) do f:RegisterEvent(e) end
+        f.octoQuiet = nil
+      else
+        f.octoQuiet = f.octoQuiet or {}
+        for _, e in ipairs(BAREVENTS) do
+          if f:IsEventRegistered(e) then
+            f.octoQuiet[e] = true
+            f:UnregisterEvent(e)
+          end
+        end
+      end
+    end
+    pfUI.api.QuietBars(f, loud)
+  end
+end
+
 function pfUI.api.LoadMovable(frame, init)
+  if AfterFight(frame, init) then return end
   -- update position data
   if not frame.posdata or init then
     frame.posdata = { scale = frame:GetScale(), pos = {} }

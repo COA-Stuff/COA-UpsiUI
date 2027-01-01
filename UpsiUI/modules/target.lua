@@ -5,6 +5,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("target", "vanilla:tbc", func
   -- Hide Blizzard target frame and unregister all events to prevent it from popping up again
   TargetFrame:Hide()
   TargetFrame:UnregisterAllEvents()
+  pfUI.api.QuietBars(TargetFrame)
 
   pfUI.uf.target = pfUI.uf:CreateUnitFrame("Target", nil, C.unitframes.target)
   pfUI.uf.target:UpdateFrameSize()

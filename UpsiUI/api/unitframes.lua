@@ -879,9 +879,11 @@ function pfUI.uf:UpdateConfig()
       f.feedbackText:ClearAllPoints()
       f.feedbackText:SetPoint("CENTER", f.portrait, "CENTER")
     end
-    f:RegisterEvent("UNIT_COMBAT")
+    -- (3.3.5: every hit on anybody woke every frame of a raid; the common ear below hands it on)
+    if COA and not f.unitname then f.octoCombat = true else f:RegisterEvent("UNIT_COMBAT") end
   else
     f.feedbackText:Hide()
+    f.octoCombat = nil
     f:UnregisterEvent("UNIT_COMBAT")
   end
 
@@ -1122,14 +1124,18 @@ local function Listen(self, unitstr)
   if not bus then
     bus = CreateFrame("Frame", "pfUnitEvents")
     for i = 1, table.getn(UNIT_EVENTS) do bus:RegisterEvent(UNIT_EVENTS[i]) end
+    bus:RegisterEvent("UNIT_COMBAT")
     bus:SetScript("OnEvent", function()
       local list = arg1 and heard[arg1]
       if not list then return end
       local G = _G
       local keep = G.this
+      local hit = event == "UNIT_COMBAT"
       for f in pairs(list) do
-        G.this = f
-        pfUI.uf.OnEvent()
+        if not hit or f.octoCombat then
+          G.this = f
+          pfUI.uf.OnEvent()
+        end
       end
       G.this = keep
     end)

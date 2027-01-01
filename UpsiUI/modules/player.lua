@@ -4,6 +4,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("player", "vanilla:tbc", func
 
   PlayerFrame:Hide()
   PlayerFrame:UnregisterAllEvents()
+  pfUI.api.QuietBars(PlayerFrame)
 
   pfUI.uf.player = pfUI.uf:CreateUnitFrame("Player", nil, C.unitframes.player)
 

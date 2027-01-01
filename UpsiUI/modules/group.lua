@@ -10,6 +10,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("group", "vanilla:tbc", funct
       frame:Hide()
       frame:UnregisterAllEvents()
       frame.Show = function () return end
+      pfUI.api.QuietBars(frame)
     end
   end
 

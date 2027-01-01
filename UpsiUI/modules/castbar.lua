@@ -112,6 +112,9 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("castbar", "vanilla:tbc", fun
 
       -- Octo: with ClassicAPI (libcast) two more returns: can't be interrupted, pushback in ms
       local cast, nameSubtext, text, texture, startTime, endTime, isTradeSkill, noint, delayMs = UnitCastingInfo(query)
+      -- (1 Jan 2027: "attempt to compare number with boolean") 3.3.5 gives the cast's number first, then whether it can't be
+      -- interrupted, and no pushback
+      if COA then noint, delayMs = delayMs and true or nil, nil end
       if not cast then
         -- scan for channel spells if no cast was found
         channel, nameSubtext, text, texture, startTime, endTime, isTradeSkill, noint = UnitChannelInfo(query)

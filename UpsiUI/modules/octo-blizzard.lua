@@ -268,6 +268,9 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", f
         pcall(UnitFrame_Initialize, unit, _G[name], _G[portrait], _G[hb], _G[ht], _G[mb], _G[mt])
         _G.this = old
       end
+      pfUI.api.QuietBars(PlayerFrame, true)
+      pfUI.api.QuietBars(TargetFrame, true)
+      for i = 1, 4 do pfUI.api.QuietBars(_G["PartyMemberFrame" .. i], true) end
       Restore(PlayerFrame, true)
       Init(PlayerFrame, "player", "PlayerName", "PlayerPortrait", "PlayerFrameHealthBar", "PlayerFrameHealthBarText",
         "PlayerFrameManaBar", "PlayerFrameManaBarText")
@@ -296,6 +299,9 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", f
       Kill(TargetFrame)
       for i = 1, 4 do Kill(_G["PartyMemberFrame" .. i], true) end
       Kill(ComboFrame)
+      pfUI.api.QuietBars(PlayerFrame)
+      pfUI.api.QuietBars(TargetFrame)
+      for i = 1, 4 do pfUI.api.QuietBars(_G["PartyMemberFrame" .. i]) end
       for _, f in ipairs(pfUI.uf and pfUI.uf.frames or {}) do Back(f) end
       if pfUI.combopoints then for _, c in pairs(pfUI.combopoints) do if type(c) == "table" and c.SetParent then Back(c) end end end
       if pfUI.uf then
