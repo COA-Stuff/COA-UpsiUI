@@ -64,6 +64,42 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("map", "vanilla:tbc", functio
       this:UnregisterAllEvents()
       if not Cartographer and not METAMAP_TITLE then Coords() end
     end)
+
+    -- (1 Jan 2027: the map made small in a fight: the picture stayed big, the marks went small) In a fight the game refuses
+    -- to change the size of the map and its picture (protected), but not that of the layer with the marks on it. So: no
+    -- switch between small and big in a fight, and the marks keep the size the picture really has.
+    local function Held()
+      local real = WorldMapDetailFrame:GetScale()
+      for _, size in ipairs({ WORLDMAP_WINDOWED_SIZE, WORLDMAP_QUESTLIST_SIZE, WORLDMAP_FULLMAP_SIZE }) do
+        if math.abs(real - size) < .01 then return size end
+      end
+    end
+    local function Match()
+      if not InCombatLockdown() then return end
+      local size = Held()
+      if not size or size == WORLDMAP_SETTINGS.size then return end
+      once.again = true
+      WORLDMAP_SETTINGS.size = size
+      WorldMapButton:SetScale(size)
+      WorldMapFrameAreaFrame:SetScale(size)
+      WorldMapFrame_SetPOIMaxBounds()
+    end
+    hooksecurefunc("WorldMapFrame_SetQuestMapView", Match)
+    hooksecurefunc("WorldMapFrame_SetFullMapView", Match)
+
+    local fight = CreateFrame("Frame")
+    fight:RegisterEvent("PLAYER_REGEN_DISABLED")
+    fight:RegisterEvent("PLAYER_REGEN_ENABLED")
+    fight:SetScript("OnEvent", function()
+      local over = event == "PLAYER_REGEN_ENABLED"
+      for _, button in ipairs({ WorldMapFrameSizeUpButton, WorldMapFrameSizeDownButton }) do
+        if over then button:Enable() else button:Disable() end
+      end
+      if over and once.again then
+        once.again = nil
+        if WorldMapFrame:IsShown() then WorldMapFrame_DisplayQuests() end
+      end
+    end)
     return
   end
 

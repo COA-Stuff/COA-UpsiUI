@@ -749,6 +749,26 @@ end
 -- (1 Jan 2027: "prevented the call of pfPetTarget:ClearAllPoints()") after a reload in a fight the unit frames and bars, which
 -- the game protects, can't be moved: they get their place as soon as the fight is over
 local later
+-- (1 Jan 2027: "prevented the call of the secure function UNKNOWN()") the same for making protected frames, which the game
+-- refuses in a fight: true = not now, 'fn' runs when it is over
+local waiting
+function pfUI.api.WhenFightOver(fn)
+  if not COA or not InCombatLockdown or not InCombatLockdown() then return end
+  if not waiting then
+    waiting = CreateFrame("Frame")
+    waiting.list = {}
+    waiting:SetScript("OnEvent", function()
+      waiting:UnregisterEvent("PLAYER_REGEN_ENABLED")
+      local list = waiting.list
+      waiting.list = {}
+      for f in pairs(list) do f() end
+    end)
+  end
+  waiting.list[fn] = true
+  waiting:RegisterEvent("PLAYER_REGEN_ENABLED")
+  return true
+end
+
 local function AfterFight(frame, init)
   if not COA or not InCombatLockdown or not InCombatLockdown() or not frame.IsProtected or not frame:IsProtected() then return end
   if not later then

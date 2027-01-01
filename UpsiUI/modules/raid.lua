@@ -57,8 +57,9 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("raid", "vanilla:tbc", functi
     if UnitInRaid("player") then return true end
     return C.unitframes.raidforgroup == "1" and (GetNumPartyMembers() or 0) > 0
   end
+  local function Build() pfUI.uf.raid:Build() end
   function pfUI.uf.raid:Build()
-    if pfUI.uf.raid.built then return end
+    if pfUI.uf.raid.built or pfUI.api.WhenFightOver(Build) then return end
     pfUI.uf.raid.built = true
     pfUI.uf.raid:UpdateConfig()
     pfUI.uf.raid:Show()
@@ -129,6 +130,8 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("raid", "vanilla:tbc", functi
   end
 
   pfUI.uf.raid:UpdateConfig()
+  -- 3.3.5: their buttons are protected and can't be made in a fight, which is where one often joins a raid: made at the login
+  if COA then pfUI.uf.raid:Build() end
 
   local function SetRaidIndex(frame, id)
     frame.id = id
@@ -156,6 +159,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("raid", "vanilla:tbc", functi
     if not this.built then
       if not this.Wanted() then return end
       this:Build()
+      if not this.built then return end
     end
     this:Show()
   end)

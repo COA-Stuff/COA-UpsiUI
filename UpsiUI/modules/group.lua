@@ -18,8 +18,9 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("group", "vanilla:tbc", funct
 
   -- (octo, 26 Nov 2026, Wolfahrt's /pfload: "group" 47 ms at every login) the party frames (and their targets / pets) are
   -- made the first time they are wanted - in a party, layout mode, the demo (pfUI.uf.group:Build) - not at login
+  local function Build() pfUI.uf.group:Build() end
   function pfUI.uf.group:Build()
-    if pfUI.uf.group.built then return end
+    if pfUI.uf.group.built or pfUI.api.WhenFightOver(Build) then return end
     pfUI.uf.group.built = true
     pfUI.uf.group:UpdateConfig()
   end
@@ -34,6 +35,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("group", "vanilla:tbc", funct
 
   function pfUI.uf.group:UpdateConfig()
     if not pfUI.uf.group.built then
+      if COA then return pfUI.uf.group:Build() end
       if (GetNumPartyMembers() or 0) > 0 or UnitInRaid("player") then pfUI.uf.group.built = true else return end
     end
     local startid = C.unitframes.selfingroup == "1" and 0 or 1
