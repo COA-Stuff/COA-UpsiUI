@@ -38,6 +38,26 @@ if UpsiUI_Skip then return end pfUI:RegisterSkin("Readycheck", "vanilla:tbc", fu
     frame.bar.text:SetPoint("CENTER", 0, 0)
 
     local max
+    if COA then
+      -- (1 Jan 2027: an error with every ready check) 3.3.5 keeps no time on the window: it comes with the question, and
+      -- nothing there counts it down. So the bar counts by itself.
+      local untilWhen
+      hooksecurefunc("ShowReadyCheck", function(_, timeLeft)
+        max = tonumber(timeLeft) or 30
+        if max <= 0 then max = 30 end
+        untilWhen = GetTime() + max
+        frame.bar:SetMinMaxValues(0, max)
+      end)
+      frame.bar:SetScript("OnUpdate", function()
+        if not untilWhen then return end
+        local left = math.max(untilWhen - GetTime(), 0)
+        frame.bar:SetStatusBarColor(GetColorGradient(left / max))
+        frame.bar:SetValue(left)
+        frame.bar.text:SetText(string.format("%.1f", left))
+      end)
+      return
+    end
+
     hooksecurefunc("ShowReadyCheck", function()
       max = ReadyCheckFrame.timer
       frame.bar:SetMinMaxValues(0, max)

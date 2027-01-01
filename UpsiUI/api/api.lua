@@ -854,6 +854,15 @@ do
   -- a buff of yours: its name, and whether it is one of the server's inner ones
   function pfUI.api.PlayerBuffName(bid)
     local id = GetPlayerBuffID and tonumber(GetPlayerBuffID(bid))
+    if COA then
+      -- (1 Jan 2027: 7% of all the interface's time in a raid fight) the game gives the number of the buff's spell, so its
+      -- name needs no tooltip to be read
+      if not id or id <= 0 then return nil, false end
+      local name = names[id] or GetSpellInfo(id)
+      if not name then return nil, false end
+      names[id] = name
+      return name, (SERVER[id] or SERVERNAME[string.lower(name)]) and true or false
+    end
     if id and id < -1 then id = id + 65536 end -- (SuperWoW gives large ids as negative numbers)
     if id and id > 0 and SpellInfo then
       if not names[id] then

@@ -1115,10 +1115,45 @@ local UNIT_EVENTS = {
   "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_FACTION", "UNIT_AURA",
 }
 
+-- (1 Jan 2027: in a raid fight this was the dearest thing of the whole interface) 3.3.5 has no RegisterUnitEvent: one frame
+-- hears the events of all units and hands each to the unit frames that show this unit
+local heard, bus = {}, nil
+local function Listen(self, unitstr)
+  if not bus then
+    bus = CreateFrame("Frame", "pfUnitEvents")
+    for i = 1, table.getn(UNIT_EVENTS) do bus:RegisterEvent(UNIT_EVENTS[i]) end
+    bus:SetScript("OnEvent", function()
+      local list = arg1 and heard[arg1]
+      if not list then return end
+      local G = _G
+      local keep = G.this
+      for f in pairs(list) do
+        G.this = f
+        pfUI.uf.OnEvent()
+      end
+      G.this = keep
+    end)
+  end
+  local old = self.eventunit and heard[self.eventunit]
+  if old then
+    old[self] = nil
+    if not next(old) then heard[self.eventunit] = nil end
+  end
+  if unitstr then
+    heard[unitstr] = heard[unitstr] or {}
+    heard[unitstr][self] = true
+  end
+end
+
 function pfUI.uf.RegisterUnitEvents(self, unitstr)
-  if not self.RegisterUnitEvent or self.unitname or not self.unitevents then return end
+  if not (self.RegisterUnitEvent or COA) or self.unitname or not self.unitevents then return end
   if unitstr == "" then unitstr = nil end
   if self.eventunit == unitstr then return end
+  if not self.RegisterUnitEvent then
+    Listen(self, unitstr)
+    self.eventunit = unitstr
+    return
+  end
   self.eventunit = unitstr
   for i = 1, table.getn(UNIT_EVENTS) do
     -- a plain registration keeps ignoring the filter, so drop it first
@@ -1132,6 +1167,7 @@ end
 local logout = CreateFrame("Frame")
 logout:RegisterEvent("PLAYER_LOGOUT")
 logout:SetScript("OnEvent", function()
+  if bus then bus:UnregisterAllEvents() end
   for _, f in pairs(pfUI.uf.frames) do
     f.unitevents = nil
     if f.UnregisterAllEvents then f:UnregisterAllEvents() end
@@ -1546,7 +1582,7 @@ function pfUI.uf:EnableEvents()
   local f = self
 
   f:RegisterEvent("PLAYER_ENTERING_WORLD")
-  if f.RegisterUnitEvent and not f.unitname then
+  if (f.RegisterUnitEvent or COA) and not f.unitname then
     -- ClassicAPI: filtered to this frame's unit (pfUI.uf.RegisterUnitEvents)
     f.unitevents, f.eventunit = true, nil
     pfUI.uf.RegisterUnitEvents(f, (f.label or "") .. (f.id or ""))
