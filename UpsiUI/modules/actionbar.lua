@@ -1516,7 +1516,19 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar", "vanilla:tbc", f
     return f
   end
 
+  -- (3.3.5: "prevented the call of pfActionBarStances:ClearAllPoints()" after a /reload in a fight) Nobody may build or move
+  -- a bar with spell buttons in a fight: what was asked for is done as soon as it is over
+  local afterfight = CreateFrame("Frame")
+  afterfight.bars = {}
+  local function InFight() return COA and InCombatLockdown() end
+
   local function CreateActionBar(i)
+    if bars[i] and InFight() then
+      afterfight.bars[i] = true
+      afterfight:RegisterEvent("PLAYER_REGEN_ENABLED")
+      return
+    end
+
     -- load config
     local buttonbasename = "pfActionBar" .. barnames[i] .. "Button"
     local enable = C.bars["bar"..i].enable
@@ -1538,6 +1550,8 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar", "vanilla:tbc", f
       -- Fallback to 10 buttons on shapeshift and petbar during initialization.
       -- This lets us load bars that aren't yet available for your class or level.
       buttons = 10
+      -- (a /reload knows the stances already: built right at once, for in a fight it can't be done again)
+      if COA and i == 11 and GetNumShapeshiftForms() > 0 then buttons = GetNumShapeshiftForms() end
     end
 
     -- don't process empty bars
@@ -1625,9 +1639,11 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar", "vanilla:tbc", f
           bars[i]:RegisterEvent("PLAYER_ENTERING_WORLD")
           bars[i]:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
           bars[i]:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+          if COA and GetNumShapeshiftForms() > 0 then bars[i].lastCount = GetNumShapeshiftForms() end
           bars[i]:SetScript("OnEvent", function()
             local count = GetNumShapeshiftForms()
             if count ~= this.lastCount then
+              if InFight() then this:RegisterEvent("PLAYER_REGEN_ENABLED") return end
               this.lastCount = count
 
               -- hide obsolete buttons
@@ -1711,23 +1727,20 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar", "vanilla:tbc", f
     elseif i == 12 then -- pet
       bars[i]:SetPoint("BOTTOM", ((bars[6] and bars[6]:IsShown()) and bars[6] or bars[1]), "TOP", 0, 3*border)
 
-      -- make stance bar dodge by default
-      bars[i]:SetScript("OnShow", function()
-        if bars[11] and bars[11]:IsShown() then
+      -- make stance bar dodge by default, and back to its old position without a pet
+      local function Dodge()
+        if InFight() then
+          afterfight.dodge = Dodge
+          afterfight:RegisterEvent("PLAYER_REGEN_ENABLED")
+        elseif bars[11] and bars[11]:IsShown() then
+          local below = bars[12]:IsShown() and bars[12] or bars[6] and bars[6]:IsShown() and bars[6] or bars[1]
           bars[11]:ClearAllPoints()
-          bars[11]:SetPoint("BOTTOM", bars[12], "TOP", 0, 3*border)
+          bars[11]:SetPoint("BOTTOM", below, "TOP", 0, 3*border)
           UpdateMovable(bars[11], true)
         end
-      end)
-
-      -- restore old stance bar position
-      bars[i]:SetScript("OnHide", function()
-        if bars[11] and bars[11]:IsShown() then
-          bars[11]:ClearAllPoints()
-          bars[11]:SetPoint("BOTTOM", ((bars[6] and bars[6]:IsShown()) and bars[6] or bars[1]), "TOP", 0, 3*border)
-          UpdateMovable(bars[11], true)
-        end
-      end)
+      end
+      bars[i]:SetScript("OnShow", Dodge)
+      bars[i]:SetScript("OnHide", Dodge)
     else -- others
       bars[i]:SetPoint("TOP", 0, -i*50)
     end
@@ -1785,6 +1798,14 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("actionbar", "vanilla:tbc", f
       bars[6].OnMove()
     end
   end
+
+  afterfight:SetScript("OnEvent", function()
+    this:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    local again, dodge = this.bars, this.dodge
+    this.bars, this.dodge = {}, nil
+    for i = 1, 12 do if again[i] then CreateActionBar(i) end end
+    if dodge then dodge() end
+  end)
 
   -- create actionbars
   pfUI.bars = bars
