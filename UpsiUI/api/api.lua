@@ -770,13 +770,19 @@ end
 -- their bars went on hearing every change of everybody's health. Quiet while ours are up, as they were when the game's return.
 local BAREVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_HEAL_PREDICTION", "UNIT_MANA", "UNIT_RAGE", "UNIT_FOCUS", "UNIT_ENERGY",
   "UNIT_HAPPINESS", "UNIT_RUNIC_POWER", "UNIT_MAXMANA", "UNIT_MAXRAGE", "UNIT_MAXFOCUS", "UNIT_MAXENERGY", "UNIT_MAXHAPPINESS",
-  "UNIT_MAXRUNIC_POWER", "UNIT_DISPLAYPOWER" }
+  "UNIT_MAXRUNIC_POWER", "UNIT_DISPLAYPOWER", "VARIABLES_LOADED" }
+local POWER = { "UNIT_MANA", "UNIT_RAGE", "UNIT_FOCUS", "UNIT_ENERGY", "UNIT_HAPPINESS", "UNIT_RUNIC_POWER" }
 function pfUI.api.QuietBars(frame, loud)
   if not COA or not frame or not frame.GetChildren then return end
   for _, f in ipairs({ frame:GetChildren() }) do
     if f.GetObjectType and f:GetObjectType() == "StatusBar" then
       if loud then
-        for e in pairs(f.octoQuiet or {}) do f:RegisterEvent(e) end
+        for e in pairs(f.octoQuiet or {}) do
+          if e ~= "VARIABLES_LOADED" then f:RegisterEvent(e)
+          -- (with that one they registered for the rest at the end of the login, even the quiet ones; it is over by now)
+          elseif f.octoQuiet.UNIT_MAXHEALTH then f:RegisterEvent("UNIT_HEALTH")
+          else for _, power in ipairs(POWER) do f:RegisterEvent(power) end end
+        end
         f.octoQuiet = nil
       else
         f.octoQuiet = f.octoQuiet or {}

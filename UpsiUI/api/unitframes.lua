@@ -1117,7 +1117,8 @@ local UNIT_EVENTS = {
   "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_FACTION", "UNIT_AURA",
 }
 
--- (1 Jan 2027: in a raid fight this was the dearest thing of the whole interface) 3.3.5 has no RegisterUnitEvent: one frame
+-- (1 Jan 2027: in a raid fight this was the dearest thing of the whole interface) Conquest of Azeroth's frames have a RegisterUnitEvent, but it lets every
+-- unit through (seen in the game: all 40 raid frames registered for everybody's health): one frame
 -- hears the events of all units and hands each to the unit frames that show this unit
 local heard, bus = {}, nil
 local function Listen(self, unitstr)
@@ -1155,7 +1156,7 @@ function pfUI.uf.RegisterUnitEvents(self, unitstr)
   if not (self.RegisterUnitEvent or COA) or self.unitname or not self.unitevents then return end
   if unitstr == "" then unitstr = nil end
   if self.eventunit == unitstr then return end
-  if not self.RegisterUnitEvent then
+  if COA then
     Listen(self, unitstr)
     self.eventunit = unitstr
     return
