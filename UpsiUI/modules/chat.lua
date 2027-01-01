@@ -860,7 +860,19 @@ pfUI:RegisterModule("chat", "vanilla:tbc", function ()
       anchor = pfUI.bars[1]
     end
 
-    if C.chat.text.input_width ~= "0" then
+    if COA then
+      -- (1 Jan 2027: the line to type in sat in the middle of the screen) at the chat, where the game has it: on the strip
+      -- below the text, which is out of sight while you type. With no strip there, along the chat's lower edge.
+      local strip = pfUI.panel and pfUI.panel.left
+      anchor = strip and strip:IsShown() and strip or pfUI.chat.left
+      pfUI.chat.editbox:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT", 0, 0)
+      if C.chat.text.input_width ~= "0" then
+        pfUI.chat.editbox:SetWidth(C.chat.text.input_width)
+      else
+        pfUI.chat.editbox:SetWidth(anchor:GetWidth())
+        pfUI.chat.editbox:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", 0, 0)
+      end
+    elseif C.chat.text.input_width ~= "0" then
       pfUI.chat.editbox:SetPoint("BOTTOM", anchor, "TOP", 0, default_border*3)
       pfUI.chat.editbox:SetWidth(C.chat.text.input_width)
     else
@@ -873,7 +885,21 @@ pfUI:RegisterModule("chat", "vanilla:tbc", function ()
   end)
 
 
-  if COA then SetCVar("chatStyle", "classic") end
+  if COA then
+    SetCVar("chatStyle", "classic")
+    -- the strip makes room only while the line is really on it (layout mode may have put it somewhere else)
+    local hidden
+    ChatFrameEditBox:HookScript("OnShow", function()
+      local strip, pos = pfUI.panel and pfUI.panel.left, C.position and C.position["pfChatInputBox"]
+      if strip and strip:IsShown() and not hidden and not (pos and pos.xpos) then
+        hidden = strip:GetAlpha()
+        strip:SetAlpha(0)
+      end
+    end)
+    ChatFrameEditBox:HookScript("OnHide", function()
+      if hidden then pfUI.panel.left:SetAlpha(hidden) hidden = nil end
+    end)
+  end
   ChatFrameEditBox:SetParent(pfUI.chat.editbox)
   ChatFrameEditBox:SetAllPoints(pfUI.chat.editbox)
   CreateBackdrop(ChatFrameEditBox, default_border)
