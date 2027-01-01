@@ -1344,7 +1344,12 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("unitframes", "group",       "debuff_indicator", "2")
   pfUI:UpdateConfig("unitframes", "group",       "faderange",        "1")
   pfUI:UpdateConfig("unitframes", "group",       "glowcombat",       "0")
-  pfUI:UpdateConfig("unitframes", "group",       "hide_in_raid",     "0")
+  -- (1 Jan 2027) 3.3.5: in a raid only the raid frames, not the party's as well; set once for settings from before
+  if COA and pfUI_config.unitframes and pfUI_config.unitframes.onlyraid ~= "1" then
+    if pfUI_config.unitframes.group then pfUI_config.unitframes.group.hide_in_raid = nil end
+    pfUI_config.unitframes.onlyraid = "1"
+  end
+  pfUI:UpdateConfig("unitframes", "group",       "hide_in_raid",     COA and "1" or "0")
   pfUI:UpdateConfig("unitframes", "group",       "txthpright",       "healthmiss")
 
   pfUI:UpdateConfig("unitframes", "grouptarget", "portrait",         "off")
@@ -2142,7 +2147,12 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("chat",       "history",     "bg",               "1")
   pfUI:UpdateConfig("chat",       "history",     "say",              "0")
   -- octo chat-raid.lua: the raid chat window (lootq = lowest item quality shown, manafight = seconds of fight)
-  pfUI:UpdateConfig("chat",       "raidchat",    "auto",             "1")
+  -- (1 Jan 2027) 3.3.5: the window comes with its button under # or /raidchat, not by itself; set once as well
+  if COA and pfUI_config.chat and pfUI_config.chat.raidchat and pfUI_config.chat.raidchat.byhand ~= "1" then
+    pfUI_config.chat.raidchat.auto = nil
+  end
+  pfUI:UpdateConfig("chat",       "raidchat",    "byhand",           "1")
+  pfUI:UpdateConfig("chat",       "raidchat",    "auto",             COA and "0" or "1")
   pfUI:UpdateConfig("chat",       "raidchat",    "autohide",         "1")
   pfUI:UpdateConfig("chat",       "raidchat",    "quietch",          "0")  -- (6 Dec 2026, user: "general chat and world chat are not showing" - was "quiet" = "1": every channel hidden in raids; new key so it starts off for everyone)
   pfUI:UpdateConfig("chat",       "raidchat",    "quietsay",         "0")

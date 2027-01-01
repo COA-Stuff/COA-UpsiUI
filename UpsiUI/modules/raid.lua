@@ -4,6 +4,35 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("raid", "vanilla:tbc", functi
 
   pfUI.uf.raid = CreateFrame("Frame", "pfRaidUpdater", UIParent)
 
+  -- (1 Jan 2027: two sets of raid frames on top of each other) Conquest of Azeroth brings its own raid frames, an add-on
+  -- of the game (CompactRaidFrameManager with the container in it). They are off while ours are on; the switch "Raid
+  -- frames" between ours and the game's (octo-blizzard.lua) brings them back. Their buttons are protected: never in a fight.
+  local away, wait = CreateFrame("Frame", "pfGameRaidFrames", UIParent), CreateFrame("Frame")
+  away:Hide()
+  local EVENTS = { "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "RAID_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "UPDATE_ACTIVE_BATTLEFIELD",
+    "UNIT_FLAGS", "PLAYER_FLAGS_CHANGED", "PLAYER_ENTERING_WORLD", "PARTY_LEADER_CHANGED", "RAID_TARGET_UPDATE", "PLAYER_TARGET_CHANGED" }
+  function pfUI.uf.raid.GameFrames(show)
+    local m, box = _G.CompactRaidFrameManager, _G.CompactRaidFrameContainer
+    if not COA or not m then return end
+    wait.show = show
+    if InCombatLockdown and InCombatLockdown() then wait:RegisterEvent("PLAYER_REGEN_ENABLED") return end
+    wait:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    if show then
+      if m:GetParent() ~= away then return end
+      m:SetParent(UIParent)
+      for _, e in ipairs(EVENTS) do m:RegisterEvent(e) end
+      if box then for _, e in ipairs({ "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE", "UNIT_PET" }) do box:RegisterEvent(e) end end
+      if m.UpdateShown then pcall(m.UpdateShown, m) end
+      if box and box.TryUpdate then pcall(box.TryUpdate, box) end
+    else
+      m:UnregisterAllEvents()
+      if box then box:UnregisterAllEvents() end
+      m:SetParent(away)
+    end
+  end
+  wait:SetScript("OnEvent", function() pfUI.uf.raid.GameFrames(wait.show) end)
+  if not (C.blizz and C.blizz.raid == "1") then pfUI.uf.raid.GameFrames(false) end
+
   local maxraid = tonumber(C.unitframes.maxraid)
   local rawborder, default_border = GetBorderSize("chat")
   local cluster = CreateFrame("Frame", "pfRaidCluster", UIParent)

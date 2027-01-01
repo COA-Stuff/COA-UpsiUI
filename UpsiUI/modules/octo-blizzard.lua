@@ -901,11 +901,13 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-blizzard", "vanilla", f
     blizz = function()
       Away(_G.pfRaidCluster)
       Away(_G.pfRaidUpdater)
+      if pfUI.uf and pfUI.uf.raid and pfUI.uf.raid.GameFrames then pfUI.uf.raid.GameFrames(true) end
       if LoadAddOn and not (IsAddOnLoaded and IsAddOnLoaded("Blizzard_RaidUI")) then pcall(LoadAddOn, "Blizzard_RaidUI") end
     end,
     octo = function()
       Back(_G.pfRaidCluster)
       Back(_G.pfRaidUpdater)
+      if pfUI.uf and pfUI.uf.raid and pfUI.uf.raid.GameFrames then pfUI.uf.raid.GameFrames(false) end
     end,
   }
 
