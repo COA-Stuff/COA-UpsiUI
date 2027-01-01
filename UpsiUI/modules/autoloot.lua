@@ -1279,7 +1279,7 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("autoloot", "vanilla", functi
       local i = tonumber(_G.arg1)
       if i and st.bind and st.bind[i] and GetTime() - st.bind[i] < 2 then
         st.bind[i] = nil
-        _G.LootSlot(i)
+        if _G.COA and _G.ConfirmLootSlot then _G.ConfirmLootSlot(i) else _G.LootSlot(i) end
         if _G.StaticPopup_Hide then _G.StaticPopup_Hide("LOOT_BIND") end
       end
     elseif e == "GLOBAL_MOUSE_DOWN" then

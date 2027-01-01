@@ -1231,7 +1231,13 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("appearance", "worldmap",    "colornames",       "1")
 
   pfUI:UpdateConfig("loot",       nil,           "autoresize",       "1")
-  pfUI:UpdateConfig("loot",       nil,           "autopickup",       "1")
+  -- (1 Jan 2027) 3.3.5: the game asks before loot binds to you; "1" was saved there by default while it only closed the
+  -- question without taking the item, so it is put to "0" once
+  if COA and pfUI_config.loot and pfUI_config.loot.bindasked ~= "1" then
+    pfUI_config.loot.autopickup = nil
+    pfUI_config.loot.bindasked = "1"
+  end
+  pfUI:UpdateConfig("loot",       nil,           "autopickup",       COA and "0" or "1")
   pfUI:UpdateConfig("loot",       nil,           "mousecursor",      "1")
   pfUI:UpdateConfig("loot",       nil,           "advancedloot",     "1")
   pfUI:UpdateConfig("loot",       nil,           "rollannouncequal", "3")

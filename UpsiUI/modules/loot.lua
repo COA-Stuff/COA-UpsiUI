@@ -1014,9 +1014,10 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("loot", "vanilla:tbc", functi
       if event == "LOOT_BIND_CONFIRM" then
         local slot = arg1
         QueueFunction(function()
+          -- (1 Jan 2027: on 3.3.5 neither was called, the question only went away and the item stayed)
           if pfUI.client <= 12000 then
             LootSlot(slot)
-          elseif pfUI.client <= 20400 then
+          else
             ConfirmLootSlot(slot)
           end
           StaticPopup_Hide("LOOT_BIND")
