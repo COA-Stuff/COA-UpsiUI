@@ -54,13 +54,21 @@ local function IdOf(link)
   return tonumber(id)
 end
 
+-- name, quality, type, subtype, size of a full stack, slot it is worn in (3.3.5 has the item's level in between, all behind it
+-- is one further on: read as in 1.12 no stack was filled up and gear was not put in order)
+local function Info(id)
+  local name, _, quality, a, b, c, d, e, f = _G.GetItemInfo(id or 0)
+  if COA then return name, quality, c, d, e, f end
+  return name, quality, b, c, d, e
+end
+
 -- the plain sort's order key for the item in bag / slot (nil = empty)
 local function Key(bag, slot)
   local link = GetContainerItemLink(bag, slot)
   if not link then return end
   local id = IdOf(link)
   local _, count = GetContainerItemInfo(bag, slot)
-  local name, _, quality, _, itype, isub, _, equip = _G.GetItemInfo(id or 0)
+  local name, quality, itype, isub, _, equip = Info(id)
   name = name or link
   quality = quality or 1
   local group
@@ -100,18 +108,37 @@ local function AnyLocked(slots)
 end
 
 local function MaxStack(id)
-  local _, _, _, _, _, _, stack = _G.GetItemInfo(id or 0)
+  local _, _, _, _, stack = Info(id)
   return tonumber(stack) or 1
 end
 
--- one move towards a sorted bag; true = something moved, nil = all sorted
-local function Step(slots)
+-- what lies where, as one text
+local function Layout(slots)
+  local out = {}
+  for i, s in ipairs(slots) do
+    local _, count = GetContainerItemInfo(s.bag, s.slot)
+    out[i] = (IdOf(GetContainerItemLink(s.bag, s.slot)) or 0) .. "x" .. (count or 0)
+  end
+  return table.concat(out, ",")
+end
+
+-- one move towards a sorted bag; true = something moved (and the two items it was about), nil = all sorted
+-- stay: items that can't be moved, they keep their places; single: items whose stacks can't be put together
+local function Step(all, stay, single)
+  local slots = all
+  if stay and next(stay) then
+    slots = {}
+    for _, s in ipairs(all) do
+      local id = IdOf(GetContainerItemLink(s.bag, s.slot))
+      if not id or not stay[id] then table.insert(slots, s) end
+    end
+  end
   -- 1. top up partial stacks of the same item (smaller one onto the bigger)
   local partial = {}
   for _, s in ipairs(slots) do
     local link = GetContainerItemLink(s.bag, s.slot)
     local id = IdOf(link)
-    if id then
+    if id and not (single and single[id]) then
       local _, count = GetContainerItemInfo(s.bag, s.slot)
       local max = MaxStack(id)
       count = count or 1
@@ -129,7 +156,7 @@ local function Step(slots)
               PickupContainerItem(small.bag, small.slot)
             end
             PickupContainerItem(big.bag, big.slot)
-            return true
+            return true, id, true
           end
         else
           partial[link] = cur
@@ -165,7 +192,7 @@ local function Step(slots)
       PickupContainerItem(slots[i].bag, slots[i].slot)
       -- (the same item but not stackable together: put the held one back)
       if CursorHasItem and CursorHasItem() then PickupContainerItem(from.bag, from.slot) end
-      return true
+      return true, it.id
     end
   end
 end
@@ -185,8 +212,20 @@ libbagsort:SetScript("OnUpdate", function()
   if GetTime() > run.till then Done() return end
   if CursorHasItem and CursorHasItem() then return end
   if AnyLocked(run.slots) then return end
+  -- (1 Jan 2027: two items were swapped back and forth until the time was up) The bags look as before the last move: its
+  -- answer is still on the way, or nothing came of it. Once they look as they did before, that item stays where it is.
+  local now = Layout(run.slots)
+  if now == run.layout and GetTime() < run.moved + 1.5 then return end
+  if run.seen[now] and run.item then
+    if run.stacked then run.single[run.item] = true else run.stay[run.item] = true end
+    run.seen = {}
+  end
+  run.seen[now] = true
   run.moves = run.moves + 1
-  if run.moves > 500 or not Step(run.slots) then Done() end
+  if run.moves > 500 then Done() return end
+  local moved, item, stacked = Step(run.slots, run.stay, run.single)
+  if not moved then Done() return end
+  run.layout, run.item, run.stacked, run.moved = now, item, stacked, GetTime()
 end)
 
 -- ClassicAPI's sort: done when the bags stop changing (BAG_UPDATE_DELAYED quiet)
@@ -216,7 +255,7 @@ function libbagsort:Sort(which)
   end
   if self.run then return end
   ClearCursor()
-  self.run = { slots = Slots(bank and BANK or BAGS), moves = 0, till = GetTime() + 30 }
+  self.run = { slots = Slots(bank and BANK or BAGS), moves = 0, till = GetTime() + 30, seen = {}, stay = {}, single = {}, moved = 0 }
   self.tick = 0
   self:Show()
   return true
