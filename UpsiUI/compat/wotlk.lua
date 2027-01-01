@@ -79,7 +79,7 @@ MINIMAP_TRACKING_FRAME = _G.MiniMapTracking
 FRIENDS_NAME_LOCATION = "ButtonTextLocation"
 COOLDOWN_FRAME_TYPE = "Cooldown"
 LOOT_BUTTON_FRAME_TYPE = "Button"
-PLAYER_BUFF_START_ID = 0
+PLAYER_BUFF_START_ID = -1
 
 ACTIONBAR_SECURE_TEMPLATE_BAR = "SecureHandlerStateTemplate"
 ACTIONBAR_SECURE_TEMPLATE_BUTTON = "SecureActionButtonTemplate"
@@ -142,7 +142,9 @@ local function own(id)
 end
 function GetPlayerBuff(i, filter)
   local harmful = filter and strfind(filter, "HARMFUL")
-  local n = i + 1 - PLAYER_BUFF_START_ID
+  -- (counted from 0, as in 1.12: PLAYER_BUFF_START_ID + 1 is your first one. 1 Jan 2027: it was 0 here, so the first buff and
+  -- the first debuff were never shown, and where both ways of counting met an icon had its neighbour's time)
+  local n = i + 1
   if n < 1 or not _G.UnitAura("player", n, harmful and "HARMFUL" or "HELPFUL") then return -1, 0 end
   return n + (harmful and 100 or 0), select(7, _G.UnitAura("player", n, harmful and "HARMFUL" or "HELPFUL")) == 0 and 1 or 0
 end
@@ -156,6 +158,34 @@ function GetPlayerBuffTimeLeft(id)
   return expires and expires > 0 and max(expires - GetTime(), 0) or 0
 end
 function CancelPlayerBuff(id) local i, f = own(id) if i and f == "HELPFUL" and not InCombatLockdown() then CancelUnitBuff("player", i) end end
+
+-- 3.3.5 knows PLAYER_AURAS_CHANGED but never sends it (1 Jan 2027: debuffs stayed long after their time was up: the icons were
+-- only looked at when something else happened). The frames that wait for it get it from here when your own auras change, ten
+-- times a second at most; those of the game itself are left alone.
+do
+  local EVENT, games = "PLAYER_AURAS_CHANGED", {}
+  for _, f in ipairs({ _G.GetFramesRegisteredForEvent(EVENT) }) do games[f] = true end
+  local hub = _G.CreateFrame("Frame", "pfOwnAuras")
+  hub:Hide()
+  hub:RegisterEvent("UNIT_AURA")
+  hub:SetScript("OnEvent", function(self, _, unit) if unit == "player" then self:Show() end end)
+  hub:SetScript("OnUpdate", function(self)
+    local now = GetTime()
+    if now < (self.at or 0) and now > (self.at or 0) - 1 then return end
+    self.at = now + .1
+    self:Hide()
+    local this, event, arg1 = _G.this, _G.event, _G.arg1
+    for _, f in ipairs({ _G.GetFramesRegisteredForEvent(EVENT) }) do
+      local handler = not games[f] and f:GetScript("OnEvent")
+      if handler then
+        _G.this, _G.event, _G.arg1 = f, EVENT, nil
+        local good, err = pcall(handler, f, EVENT)
+        if not good then _G.geterrorhandler()(err) end
+      end
+    end
+    _G.this, _G.event, _G.arg1 = this, event, arg1
+  end)
+end
 
 --[[ Other names ]]--
 GetDifficultyColor = _G.GetQuestDifficultyColor or function() return { r = 1, g = 1, b = 0 } end
