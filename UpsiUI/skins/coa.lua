@@ -64,8 +64,72 @@ pfUI:RegisterSkin("Quest Log", "wotlk", function()
   hooksecurefunc("QuestLog_UpdateQuestDetails", Paint)
 end)
 
+-- who is in the chat channel that was clicked: Ascension took this out of the game's window (ChannelRoster_Update does nothing
+-- there), so its 22 lines said "Player Name" for good. The client still asks the server for the list and knows the names.
+local function ChannelMembers()
+  local shown, selected, count = MAX_CHANNEL_MEMBER_BUTTONS or 22, nil, 0
+  local note = ChannelFrame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+  note:SetPoint("TOP", ChannelMemberButton1, "TOP", 0, -20)
+  note:SetWidth(130)
+
+  local function Fill()
+    local offset = FauxScrollFrame_GetOffset(ChannelRosterScrollFrame) or 0
+    local filled = 0
+    for i = 1, shown do
+      local button = _G["ChannelMemberButton" .. i]
+      local name, owner, moderator
+      -- only for the channel the client has the list of: asked about another one it would send for that list
+      if selected and selected == GetSelectedDisplayChannel() and i + offset <= count then
+        name, owner, moderator = GetChannelRosterInfo(selected, i + offset)
+      end
+      if name then
+        filled = filled + 1
+        local rank = _G["ChannelMemberButton" .. i .. "RankTexture"]
+        local text = _G["ChannelMemberButton" .. i .. "Name"]
+        button:SetID(i + offset)
+        text:SetText(name)
+        if owner or moderator then
+          rank:SetTexture("Interface\\GroupFrame\\" .. (owner and "UI-Group-LeaderIcon" or "UI-Group-AssistantIcon"))
+          rank:Show()
+        else
+          rank:Hide()
+        end
+        local speaker = _G["ChannelMemberButton" .. i .. "SpeakerFrame"]
+        if speaker then speaker:Hide() end
+        button:Show()
+      else
+        button:Hide()
+      end
+    end
+    ChannelRosterChannelName:SetText(selected and (GetChannelDisplayInfo(selected)) or "")
+    ChannelRosterChannelCount:SetText(count > 0 and "(" .. count .. ")" or "")
+    if filled > 0 then note:SetText("")
+    elseif selected then note:SetText(T["No names from the server yet"])
+    else note:SetText(T["Click a channel to see who is in it"]) end
+    FauxScrollFrame_Update(ChannelRosterScrollFrame, count, shown, CHANNEL_ROSTER_HEIGHT or 15)
+  end
+
+  hooksecurefunc("ChannelRoster_Update", function(id)
+    local name, header, active
+    if id and id > 0 then
+      name, header = GetChannelDisplayInfo(id)
+      active = select(6, GetChannelDisplayInfo(id))
+    end
+    local now = name and not header and active and id or nil
+    if now ~= selected then FauxScrollFrame_SetOffset(ChannelRosterScrollFrame, 0) end
+    selected = now
+    count = selected and selected == GetSelectedDisplayChannel() and GetNumChannelMembers(selected) or 0
+    Fill()
+  end)
+  ChannelRosterScrollFrame:SetScript("OnVerticalScroll", function(self, offset)
+    FauxScrollFrame_OnVerticalScroll(self, offset, CHANNEL_ROSTER_HEIGHT or 15, Fill)
+  end)
+  Fill()
+end
+
 pfUI:RegisterSkin("Friends", "wotlk", function()
-  StripTextures(FriendsFrame)
+  -- the window keeps the game's own frame with the round picture: the game puts its parts back with every tab, so taking them
+  -- away never lasted, only the picture stayed away (1 Jan 2027)
   CreateBackdrop(FriendsFrame, nil, nil, .75)
   FriendsFrame.backdrop:SetPoint("TOPLEFT", 8, -10)
   FriendsFrame.backdrop:SetPoint("BOTTOMRIGHT", -32, 74)
@@ -77,13 +141,8 @@ pfUI:RegisterSkin("Friends", "wotlk", function()
     "FriendsFrameMutePlayerButton", "WhoFrameWhoButton", "WhoFrameAddFriendButton", "WhoFrameGroupInviteButton",
     "GuildFrameControlButton", "GuildFrameAddMemberButton", "GuildFrameGuildInformationButton", "ChannelFrameNewButton",
     "RaidFrameConvertToRaidButton", "RaidFrameRaidInfoButton")
-  for _, name in ipairs({ "FriendsFrameFriendsScrollFrame", "FriendsFrameIgnoreScrollFrame", "FriendsFramePendingScrollFrame",
-    "WhoListScrollFrame", "GuildListScrollFrame", "ChannelListScrollFrame", "ChannelRosterScrollFrame" }) do
-    if _G[name] then
-      StripTextures(_G[name])
-      Scrollbar(name .. "ScrollBar")
-    end
-  end
+  -- (the scroll bars stay the game's, like the frame round them)
+  if ChannelRoster_Update and ChannelMemberButton1 and GetChannelRosterInfo then ChannelMembers() end
   for i = 1, 5 do
     if _G["WhoFrameColumnHeader" .. i] then StripTextures(_G["WhoFrameColumnHeader" .. i]) end
     if _G["GuildFrameColumnHeader" .. i] then StripTextures(_G["GuildFrameColumnHeader" .. i]) end

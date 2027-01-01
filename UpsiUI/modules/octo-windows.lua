@@ -415,6 +415,8 @@ if UpsiUI_Skip then return end pfUI:RegisterModule("octo-windows", "vanilla:tbc"
     Show(art, on)
     local r, g, b = Accent()
     if frame == _G.SpellBookFrame then SpellExtras(on, r, g, b) end
+    -- (3.3.5, 1 Jan 2027: "the top left icon is weird") the friends window has the game's frame with a round picture there
+    if COA and frame == _G.FriendsFrame and art.crest then art.crest:Hide() end
     -- the panel itself: solid with the look, pfUI's see-through one without it
     local br, bg, bb = .05, .05, .05
     if GetStringColor and C.appearance.border.background then
